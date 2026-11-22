@@ -16442,7 +16442,7 @@ loc_C94C:
 		lea	next_object(a3),a3
 		lea next_Archipelago_Level_Bitmask(a4),a4
 		dbf	d3,loc_C8E6
-		bra.s	loc_C97A
+		bra.s	Save_Screen_Act_Display
 ; ---------------------------------------------------------------------------
 ; shows level number 1-14
 ; NOTE: $FF acts as zero
@@ -16479,6 +16479,25 @@ DataSelect_Zone_Nums:
 		dc.b    1,   3	; 13
 		dc.b    1,   4	; 14
 ; ---------------------------------------------------------------------------
+
+Save_Screen_Act_Display:
+		lea	(Object_RAM+object_size).w,a2
+		move.w	objoff_36(a2),d1
+		lea	BlankSave_Text(pc),a1
+		cmpi.w	#12,d1			; Is this Death Egg?
+		beq.s	Save_Screen_Act_Display_Multi_Act ; Yes, jump to act display
+		cmpi.w	#9,d1							  ; Is this above Lava Reef? Everything above it (other than Death Egg) has one act
+		bpl.s	Save_Screen_Act_Display_Do_Display ; Yes, jump to displaying nothing
+Save_Screen_Act_Display_Multi_Act:
+		tst.b	(Current_act).w
+		beq.s	Save_Screen_Act_Display_Act_1
+		lea	Save_Screen_Act_2(pc),a1
+		bra.s	Save_Screen_Act_Display_Do_Display
+Save_Screen_Act_Display_Act_1:
+		lea	Save_Screen_Act_1(pc),a1
+Save_Screen_Act_Display_Do_Display:
+		move.w	#VRAM_Plane_A_Name_Table+$1A42,d0
+		jsr	sub_D9F4(pc)
 
 loc_C97A:
 		lea	Map_DataSelect_Player_LivesContinues(pc),a2
@@ -17824,6 +17843,10 @@ D_S_Zone_Text:
 		dc.b  "ZONE", $FF
 Special_Stage_Text:
 		dc.b "SPEC", $FF
+Save_Screen_Act_1:
+		dc.b "ACT 1", $FF
+Save_Screen_Act_2:
+		dc.b "ACT 2", $FF
 ;byte_DB36
 Clear_Text:
 		dc.b  "RANDO", $FF
