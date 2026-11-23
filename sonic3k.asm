@@ -16481,8 +16481,18 @@ DataSelect_Zone_Nums:
 ; ---------------------------------------------------------------------------
 
 Save_Screen_Act_Display:
-		lea	(Object_RAM+object_size).w,a2
-		move.w	objoff_36(a2),d1
+		;; lea	(Object_RAM+object_size).w,a2
+		;; move.w	objoff_36(a2),d1
+		lea	(Saved_data).w,a1
+		move.b	(Dataselect_entry).w,d1
+Save_Screen_Act_Display_Calc_Save_Slot:
+		cmpi.b	#1,d1
+		beq.s	Save_Screen_Act_Display_Check_Act_Count
+		subi.b	#1,d1
+		lea	next_SaveSlot(a1),a1
+		bra.s	Save_Screen_Act_Display_Calc_Save_Slot
+Save_Screen_Act_Display_Check_Act_Count:
+		move.w	$36(a1),d1		; d1 now contains the current selected zone
 		lea	BlankSave_Text(pc),a1
 		cmpi.w	#12,d1			; Is this Death Egg?
 		beq.s	Save_Screen_Act_Display_Multi_Act ; Yes, jump to act display
@@ -17316,9 +17326,6 @@ SaveSelect_Next_Act_Done:
 ;; This subroutine assumes that at least one level is unlocked
 ;; d5, d7, and a5 are used for intermediate value computation
 SaveSelect_Next_Unlocked:
-		;; Reset act selection
-		move.b	#0,(Current_act).w
-		move.b	#0,(Apparent_act).w
 		;; It's possible that the current character has no zones
 		;; unlocked. Check for that first before attempting to iterate through
 		;; the bitmask.
@@ -17339,6 +17346,22 @@ SaveSelect_Next_Unlocked_Check_Unlocked:
 		bsr.s	SaveSelect_Next_Unlocked_Load_Bitmask
 		btst.l	d1,d5
 		beq.s	SaveSelect_Next_Unlocked_Loop_Start
+		;; Reset act selection
+		move.b	#0,(Current_act).w
+		move.b	#0,(Apparent_act).w
+		;; Two special cases:
+		;; 1. Hidden Palace is actually act 2 for its zone, act 1 is the Lava
+		;; Reef boss.
+		;; 2. Knuckles Sky Sanctuary is act 2
+		cmp.w	#10,d1
+		beq.s	SaveSelect_Next_Unlocked_Reset_To_Act_2
+		cmp.w	#11,d1
+		bne.s	SaveSelect_Next_Unlocked_Done
+		cmpi.b	#3,(Dataselect_entry).w
+		bne.s	SaveSelect_Next_Unlocked_Done
+SaveSelect_Next_Unlocked_Reset_To_Act_2:
+		move.b	#1,(Current_act).w
+		move.b	#1,(Apparent_act).w
 SaveSelect_Next_Unlocked_Done:
 		rts
 
