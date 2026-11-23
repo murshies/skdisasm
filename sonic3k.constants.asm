@@ -297,6 +297,11 @@ Archipelago_Item_Death_Link = 9			; kills the player, regardless of rings, shiel
 Archipelago_Poison_Rings = 20			; rings drained by the Poison Trap
 Archipelago_Poison_Interval = 30		; frames between each drained ring
 
+; Archipelago constants for act displays on the save select menu
+Archipelago_Act_Pos_Sonic = VRAM_Plane_A_Name_Table+$1A42
+Archipelago_Act_Pos_Tails = VRAM_Plane_A_Name_Table+$1A58
+Archipelago_Act_Pos_Knuckles = VRAM_Plane_A_Name_Table+$1A72
+
 	phase $200001
 SRAM_start	=		*
 	ds.w 8	; unused

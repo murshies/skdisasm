@@ -16442,7 +16442,7 @@ loc_C94C:
 		lea	next_object(a3),a3
 		lea next_Archipelago_Level_Bitmask(a4),a4
 		dbf	d3,loc_C8E6
-		bra.s	Save_Screen_Act_Display
+		bra.s	loc_C97A
 ; ---------------------------------------------------------------------------
 ; shows level number 1-14
 ; NOTE: $FF acts as zero
@@ -16479,35 +16479,6 @@ DataSelect_Zone_Nums:
 		dc.b    1,   3	; 13
 		dc.b    1,   4	; 14
 ; ---------------------------------------------------------------------------
-
-Save_Screen_Act_Display:
-		;; lea	(Object_RAM+object_size).w,a2
-		;; move.w	objoff_36(a2),d1
-		lea	(Saved_data).w,a1
-		move.b	(Dataselect_entry).w,d1
-Save_Screen_Act_Display_Calc_Save_Slot:
-		cmpi.b	#1,d1
-		beq.s	Save_Screen_Act_Display_Check_Act_Count
-		subi.b	#1,d1
-		lea	next_SaveSlot(a1),a1
-		bra.s	Save_Screen_Act_Display_Calc_Save_Slot
-Save_Screen_Act_Display_Check_Act_Count:
-		move.w	$36(a1),d1		; d1 now contains the current selected zone
-		lea	BlankSave_Text(pc),a1
-		cmpi.w	#12,d1			; Is this Death Egg?
-		beq.s	Save_Screen_Act_Display_Multi_Act ; Yes, jump to act display
-		cmpi.w	#9,d1							  ; Is this above Lava Reef? Everything above it (other than Death Egg) has one act
-		bpl.s	Save_Screen_Act_Display_Do_Display ; Yes, jump to displaying nothing
-Save_Screen_Act_Display_Multi_Act:
-		tst.b	(Current_act).w
-		beq.s	Save_Screen_Act_Display_Act_1
-		lea	Save_Screen_Act_2(pc),a1
-		bra.s	Save_Screen_Act_Display_Do_Display
-Save_Screen_Act_Display_Act_1:
-		lea	Save_Screen_Act_1(pc),a1
-Save_Screen_Act_Display_Do_Display:
-		move.w	#VRAM_Plane_A_Name_Table+$1A42,d0
-		jsr	sub_D9F4(pc)
 
 loc_C97A:
 		lea	Map_DataSelect_Player_LivesContinues(pc),a2
@@ -17122,6 +17093,7 @@ Archipelago_Check_Act_Selection:
 		jsr		(SaveSelect_Next_Act).l
 
 loc_D518:
+		jsr	(Save_Screen_Act_Display).l
 		move.w	d1,$36(a0)
 		move.l	d2,d0
 		jsr	(Play_SFX).l
@@ -17314,6 +17286,60 @@ SaveSelect_Next_Act_Select_Act_2
 	move.b	#1,(Apparent_act).w
 SaveSelect_Next_Act_Done:
 	rts
+
+; =============== S U B R O U T I N E =======================================
+
+Save_Screen_Act_Display:
+		;; lea	(Object_RAM+object_size).w,a2
+		;; move.w	objoff_36(a2),d1
+;; 		lea	(Saved_data).w,a1
+;; 		move.b	(Dataselect_entry).w,d1
+;; Save_Screen_Act_Display_Calc_Save_Slot:
+;; 		cmpi.b	#1,d1
+;; 		beq.s	Save_Screen_Act_Display_Check_Act_Count
+;; 		subi.b	#1,d1
+;; 		lea	next_SaveSlot(a1),a1
+;; 		bra.s	Save_Screen_Act_Display_Calc_Save_Slot
+;; Save_Screen_Act_Display_Check_Act_Count:
+		;; move.w	$36(a1),d1		; d1 now contains the current selected zone
+		;; Clear each of the possible positions first
+		movea.l	a1,a5
+		move.w	#Archipelago_Act_Pos_Sonic,d0
+		lea	BlankSave_Text(pc),a1
+		jsr	sub_D9F4(pc)
+		move.w	#Archipelago_Act_Pos_Tails,d0
+		lea	BlankSave_Text(pc),a1
+		jsr	sub_D9F4(pc)
+		move.w	#Archipelago_Act_Pos_Knuckles,d0
+		lea	BlankSave_Text(pc),a1
+		jsr	sub_D9F4(pc)
+		lea	BlankSave_Text(pc),a1
+		cmpi.w	#12,d1			; Is this Death Egg?
+		beq.s	Save_Screen_Act_Display_Multi_Act ; Yes, jump to act display
+		cmpi.w	#9,d1							  ; Is this above Lava Reef? Everything above it (other than Death Egg) has one act
+		bpl.s	Save_Screen_Act_Display_Do_Display ; Yes, jump to displaying nothing
+Save_Screen_Act_Display_Multi_Act:
+		tst.b	(Current_act).w
+		beq.s	Save_Screen_Act_Display_Act_1
+		lea	Save_Screen_Act_2(pc),a1
+		bra.s	Save_Screen_Act_Display_Do_Display
+Save_Screen_Act_Display_Act_1:
+		lea	Save_Screen_Act_1(pc),a1
+Save_Screen_Act_Display_Do_Display:
+		move.w	(Camera_X_pos_copy).w,d0
+		lsr.w	#3,d0
+		addi.w	#33,d0
+		andi.w	#$7F,d0
+		add.w	d0,d0
+		addi.w	#VRAM_Plane_A_Name_Table+$1A00,d0
+		;; move.w	#VRAM_Plane_A_Name_Table+$1A42,d0
+		jsr	sub_D9F4(pc)
+		;; move.w	#VRAM_Plane_A_Name_Table+$3442,d0
+		;; jsr	sub_D9F4(pc)
+		;; move.w	#VRAM_Plane_A_Name_Table+$4E42,d0
+		;; jsr	sub_D9F4(pc)
+		movea.l	a5,a1
+		rts
 
 ; =============== S U B R O U T I N E =======================================
 
