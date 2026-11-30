@@ -16442,6 +16442,7 @@ loc_C94C:
 		lea	next_object(a3),a3
 		lea next_Archipelago_Level_Bitmask(a4),a4
 		dbf	d3,loc_C8E6
+		bsr.w	Save_Screen_Act_Display
 		bra.s	loc_C97A
 ; ---------------------------------------------------------------------------
 ; shows level number 1-14
@@ -16803,7 +16804,7 @@ loc_D212:
 		tst.w	(Events_bg+$10).w
 		bne.w	loc_D2CE
 		tst.w	$30(a0)
-		bne.s	loc_D28A
+		bne.w	loc_D28A
 		moveq	#0,d0
 		btst	#button_left,(Ctrl_1_pressed).w
 		beq.s	loc_D254
@@ -16816,6 +16817,8 @@ loc_D238:
 		cmpi.b	#1,(Dataselect_entry).w
 		beq.s	loc_D254
 		subq.b	#1,(Dataselect_entry).w
+		move.b	#0,(Current_act).w
+		move.b	#0,(Apparent_act).w
 		moveq	#signextendB(sfx_SlotMachine),d0
 		tst.w	(Events_bg+$12).w
 		beq.s	loc_D24C
@@ -16831,6 +16834,8 @@ loc_D254:
 		cmpi.b	#3,(Dataselect_entry).w
 		beq.s	loc_D27A
 		addq.b	#1,(Dataselect_entry).w
+		move.b	#0,(Current_act).w
+		move.b	#0,(Apparent_act).w
 		moveq	#signextendB(sfx_SlotMachine),d0
 		tst.w	(Events_bg+$12).w
 		beq.s	loc_D272
@@ -17080,12 +17085,20 @@ loc_D4EE:
 
 loc_D508:
 		btst	#button_up,d0
-		beq.s	loc_D518
+		beq.s	Archipelago_Check_Act_Selection
 		moveq	#signextendB(sfx_Switch),d2
 		move.w	#1,d4
 		jsr		(SaveSelect_Next_Unlocked).l
+		bra.s	loc_D518
+
+Archipelago_Check_Act_Selection:
+		btst	#button_C,d0
+		beq.s	loc_D518
+		moveq	#signextendB(sfx_Switch),d2
+		jsr		(SaveSelect_Next_Act).l
 
 loc_D518:
+		;; jsr	(Save_Screen_Act_Display).l
 		move.w	d1,$36(a0)
 		move.l	d2,d0
 		jsr	(Play_SFX).l
@@ -17107,7 +17120,7 @@ loc_D540:
 		tst.w	(Events_bg+$12).w
 		bne.w	loc_D44A
 		move.b	(Ctrl_1_pressed).w,d0
-		andi.w	#button_A_mask|button_C_mask|button_start_mask,d0
+		andi.w	#button_A_mask|button_start_mask,d0
 		beq.w	loc_D44A
 		move.w	4(a1),(Collected_special_ring_array+2).w
 		move.b	3(a1),d0
@@ -17120,8 +17133,11 @@ loc_D540:
 
 loc_D57A:
 		jsr	sub_DA4E(pc)
-		move.w	d0,(Current_zone_and_act).w
-		move.w	d0,(Apparent_zone_and_act).w
+		;; Only move the higher byte (the zone) into Current/Apparent zone, the
+		;; act is handled above by SaveSelect_Next_Act.
+		lsr.w	#8,d0
+		move.b	d0,(Current_zone).w
+		move.b	d0,(Apparent_zone).w
 		moveq	#0,d0
 		move.b	2(a1),d0
 		lsr.b	#4,d0
@@ -17254,6 +17270,93 @@ loc_D6CA:
 
 ;; Parameters:
 ;; d1: contains the current level selected
+;; This subroutine cycles the player's act selection to the next option, if one
+;; exists. It directly modifies Current_act as its output.
+SaveSelect_Next_Act:
+	;; Filter out special stages and other zones which do not have a second
+	;; act.
+	cmpi.w	#10,d1
+	bmi.s	SaveSelect_Next_Act_Check_Cycle ; All zones below Hidden Palace have two acts
+	cmpi.w	#12,d1							; Is this Death Egg?
+	bne.s	SaveSelect_Next_Act_Done		; No, it's a one-act zone or special stage
+	;; This is Death Egg, is it enabled as a goal zone?
+	btst	#Archipelago_Ending_Death_Egg_enabled_bit,(Archipelago_Ending_Zones).w
+	bne.s	SaveSelect_Next_Act_Done		; Yes, don't allow act cycling
+SaveSelect_Next_Act_Check_Cycle:
+	cmpi.b	#0,(Current_act).w
+	beq.s	SaveSelect_Next_Act_Select_Act_2
+	move.b	#0,(Current_act).w	; Otherwise, act 1
+	move.b	#0,(Apparent_act).w
+	bra.s	SaveSelect_Next_Act_Done
+SaveSelect_Next_Act_Select_Act_2
+	move.b	#1,(Current_act).w
+	move.b	#1,(Apparent_act).w
+SaveSelect_Next_Act_Done:
+	rts
+
+; =============== S U B R O U T I N E =======================================
+
+Save_Screen_Act_Display:
+		;; Clear the whole row of text to remove the act text from a potential
+		;; old position
+		movea.l	a6,a5
+		lea	(VDP_data_port).l,a6
+		move.w	#VRAM_Plane_A_Name_Table+$1A00,d0
+		jsr	sub_C87E(pc)
+		move.l	d0,VDP_control_port-VDP_data_port(a6)
+		moveq	#128-1,d2
+Save_Screen_Act_Display_Line_Clear_Loop:
+		move.w	#0,(a6)
+		dbf	d2,Save_Screen_Act_Display_Line_Clear_Loop
+		movea.l	a5,a6
+
+		movea.l	a1,a5
+		;; Load in the current selected zone
+		moveq	#0,d0
+		move.b	(Dataselect_entry).w,d0
+		subq.w	#1,d0
+		mulu.w	#object_size,d0
+		lea	(Dynamic_object_RAM+object_size).w,a1
+		move.w	objoff_36(a1,d0.w),d1
+
+		lea	BlankSave_Text(pc),a1
+		cmpi.w	#12,d1			; Is this Death Egg?
+		bne.s	Save_Screen_Act_Display_Check_Not_Death_Egg
+		;; Only allow the player to skip to Death Egg act 2 if it is not a goal zone
+		btst	#Archipelago_Ending_Death_Egg_enabled_bit,(Archipelago_Ending_Zones).w
+		bne.s	Save_Screen_Act_Display_Do_Display
+		beq.s	Save_Screen_Act_Display_Multi_Act
+Save_Screen_Act_Display_Check_Not_Death_Egg:
+		cmpi.w	#10,d1							  ; Is this above Lava Reef? Everything above it (other than Death Egg) has one act
+		bpl.s	Save_Screen_Act_Display_Do_Display ; Yes, jump to displaying nothing
+Save_Screen_Act_Display_Multi_Act:
+		tst.b	(Current_act).w
+		beq.s	Save_Screen_Act_Display_Act_1
+		lea	Save_Screen_Act_2(pc),a1
+		bra.s	Save_Screen_Act_Display_Do_Display
+Save_Screen_Act_Display_Act_1:
+		lea	Save_Screen_Act_1(pc),a1
+Save_Screen_Act_Display_Do_Display:
+		;; Calculate the x position of the text
+		move.w	(Camera_X_pos_copy).w,d0
+		lsr.w	#3,d0
+		addi.w	#33,d0
+		andi.w	#$7F,d0
+		add.w	d0,d0
+		addi.w	#VRAM_Plane_A_Name_Table+$1A00,d0 ; y position (the row) is always $1A
+		jsr	sub_D9F4(pc)
+		movea.l	a5,a1
+		rts
+
+Act_Display_Offsets:
+		dc.w	VRAM_Plane_A_Name_Table+$1A42
+		dc.w	VRAM_Plane_A_Name_Table+$1A58
+		dc.w	VRAM_Plane_A_Name_Table+$1A72
+
+; =============== S U B R O U T I N E =======================================
+
+;; Parameters:
+;; d1: contains the current level selected
 ;; d4: contains the direction in which to switch the level. 1 to move to the next level, and -1 to move to the previous
 ;; This subroutine also relies on Dataselect_entry to know which save slot is currently selected
 ;;
@@ -17281,6 +17384,22 @@ SaveSelect_Next_Unlocked_Check_Unlocked:
 		bsr.s	SaveSelect_Next_Unlocked_Load_Bitmask
 		btst.l	d1,d5
 		beq.s	SaveSelect_Next_Unlocked_Loop_Start
+		;; Reset act selection
+		move.b	#0,(Current_act).w
+		move.b	#0,(Apparent_act).w
+		;; Two special cases:
+		;; 1. Hidden Palace is actually act 2 for its zone, act 1 is the Lava
+		;; Reef boss.
+		;; 2. Knuckles Sky Sanctuary is act 2
+		cmp.w	#10,d1
+		beq.s	SaveSelect_Next_Unlocked_Reset_To_Act_2
+		cmp.w	#11,d1
+		bne.s	SaveSelect_Next_Unlocked_Done
+		cmpi.b	#3,(Dataselect_entry).w
+		bne.s	SaveSelect_Next_Unlocked_Done
+SaveSelect_Next_Unlocked_Reset_To_Act_2:
+		move.b	#1,(Current_act).w
+		move.b	#1,(Apparent_act).w
 SaveSelect_Next_Unlocked_Done:
 		rts
 
@@ -17785,6 +17904,10 @@ D_S_Zone_Text:
 		dc.b  "ZONE", $FF
 Special_Stage_Text:
 		dc.b "SPEC", $FF
+Save_Screen_Act_1:
+		dc.b "ACT 1", $FF
+Save_Screen_Act_2:
+		dc.b "ACT 2", $FF
 ;byte_DB36
 Clear_Text:
 		dc.b  "RANDO", $FF
