@@ -41510,6 +41510,7 @@ Archipelago_Item_Monitor_Types:
 		dc.b 7	; Water Shield
 		dc.b 8	; Invincibility
 		dc.b 4	; Power Sneakers
+		dc.b 1	; 1 Up
 		dc.b 2	; Robotnik Trap
 		even
 
