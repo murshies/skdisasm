@@ -16442,6 +16442,7 @@ loc_C94C:
 		lea	next_object(a3),a3
 		lea next_Archipelago_Level_Bitmask(a4),a4
 		dbf	d3,loc_C8E6
+		bsr.w	Save_Screen_Act_Display
 		bra.s	loc_C97A
 ; ---------------------------------------------------------------------------
 ; shows level number 1-14
@@ -16803,7 +16804,7 @@ loc_D212:
 		tst.w	(Events_bg+$10).w
 		bne.w	loc_D2CE
 		tst.w	$30(a0)
-		bne.s	loc_D28A
+		bne.w	loc_D28A
 		moveq	#0,d0
 		btst	#button_left,(Ctrl_1_pressed).w
 		beq.s	loc_D254
@@ -16816,6 +16817,8 @@ loc_D238:
 		cmpi.b	#1,(Dataselect_entry).w
 		beq.s	loc_D254
 		subq.b	#1,(Dataselect_entry).w
+		move.b	#0,(Current_act).w
+		move.b	#0,(Apparent_act).w
 		moveq	#signextendB(sfx_SlotMachine),d0
 		tst.w	(Events_bg+$12).w
 		beq.s	loc_D24C
@@ -16831,6 +16834,8 @@ loc_D254:
 		cmpi.b	#3,(Dataselect_entry).w
 		beq.s	loc_D27A
 		addq.b	#1,(Dataselect_entry).w
+		move.b	#0,(Current_act).w
+		move.b	#0,(Apparent_act).w
 		moveq	#signextendB(sfx_SlotMachine),d0
 		tst.w	(Events_bg+$12).w
 		beq.s	loc_D272
@@ -17093,7 +17098,7 @@ Archipelago_Check_Act_Selection:
 		jsr		(SaveSelect_Next_Act).l
 
 loc_D518:
-		jsr	(Save_Screen_Act_Display).l
+		;; jsr	(Save_Screen_Act_Display).l
 		move.w	d1,$36(a0)
 		move.l	d2,d0
 		jsr	(Play_SFX).l
@@ -17273,8 +17278,10 @@ SaveSelect_Next_Act:
 	cmpi.w	#10,d1
 	bmi.s	SaveSelect_Next_Act_Check_Cycle ; All zones below Hidden Palace have two acts
 	cmpi.w	#12,d1							; Is this Death Egg?
-	beq.s	SaveSelect_Next_Act_Check_Cycle ; Yes, cycle the act
-	bra.s	SaveSelect_Next_Act_Done		; Everything else is a one act zone or a special stage
+	bne.s	SaveSelect_Next_Act_Done		; No, it's a one-act zone or special stage
+	;; This is Death Egg, is it enabled as a goal zone?
+	btst	#Archipelago_Ending_Death_Egg_enabled_bit,(Archipelago_Ending_Zones).w
+	bne.s	SaveSelect_Next_Act_Done		; Yes, don't allow act cycling
 SaveSelect_Next_Act_Check_Cycle:
 	cmpi.b	#0,(Current_act).w
 	beq.s	SaveSelect_Next_Act_Select_Act_2
@@ -17290,33 +17297,37 @@ SaveSelect_Next_Act_Done:
 ; =============== S U B R O U T I N E =======================================
 
 Save_Screen_Act_Display:
-		;; lea	(Object_RAM+object_size).w,a2
-		;; move.w	objoff_36(a2),d1
-;; 		lea	(Saved_data).w,a1
-;; 		move.b	(Dataselect_entry).w,d1
-;; Save_Screen_Act_Display_Calc_Save_Slot:
-;; 		cmpi.b	#1,d1
-;; 		beq.s	Save_Screen_Act_Display_Check_Act_Count
-;; 		subi.b	#1,d1
-;; 		lea	next_SaveSlot(a1),a1
-;; 		bra.s	Save_Screen_Act_Display_Calc_Save_Slot
-;; Save_Screen_Act_Display_Check_Act_Count:
-		;; move.w	$36(a1),d1		; d1 now contains the current selected zone
-		;; Clear each of the possible positions first
+		;; Clear the whole row of text to remove the act text from a potential
+		;; old position
+		movea.l	a6,a5
+		lea	(VDP_data_port).l,a6
+		move.w	#VRAM_Plane_A_Name_Table+$1A00,d0
+		jsr	sub_C87E(pc)
+		move.l	d0,VDP_control_port-VDP_data_port(a6)
+		moveq	#128-1,d2
+Save_Screen_Act_Display_Line_Clear_Loop:
+		move.w	#0,(a6)
+		dbf	d2,Save_Screen_Act_Display_Line_Clear_Loop
+		movea.l	a5,a6
+
 		movea.l	a1,a5
-		move.w	#Archipelago_Act_Pos_Sonic,d0
-		lea	BlankSave_Text(pc),a1
-		jsr	sub_D9F4(pc)
-		move.w	#Archipelago_Act_Pos_Tails,d0
-		lea	BlankSave_Text(pc),a1
-		jsr	sub_D9F4(pc)
-		move.w	#Archipelago_Act_Pos_Knuckles,d0
-		lea	BlankSave_Text(pc),a1
-		jsr	sub_D9F4(pc)
+		;; Load in the current selected zone
+		moveq	#0,d0
+		move.b	(Dataselect_entry).w,d0
+		subq.w	#1,d0
+		mulu.w	#object_size,d0
+		lea	(Dynamic_object_RAM+object_size).w,a1
+		move.w	objoff_36(a1,d0.w),d1
+
 		lea	BlankSave_Text(pc),a1
 		cmpi.w	#12,d1			; Is this Death Egg?
-		beq.s	Save_Screen_Act_Display_Multi_Act ; Yes, jump to act display
-		cmpi.w	#9,d1							  ; Is this above Lava Reef? Everything above it (other than Death Egg) has one act
+		bne.s	Save_Screen_Act_Display_Check_Not_Death_Egg
+		;; Only allow the player to skip to Death Egg act 2 if it is not a goal zone
+		btst	#Archipelago_Ending_Death_Egg_enabled_bit,(Archipelago_Ending_Zones).w
+		bne.s	Save_Screen_Act_Display_Do_Display
+		beq.s	Save_Screen_Act_Display_Multi_Act
+Save_Screen_Act_Display_Check_Not_Death_Egg:
+		cmpi.w	#10,d1							  ; Is this above Lava Reef? Everything above it (other than Death Egg) has one act
 		bpl.s	Save_Screen_Act_Display_Do_Display ; Yes, jump to displaying nothing
 Save_Screen_Act_Display_Multi_Act:
 		tst.b	(Current_act).w
@@ -17326,20 +17337,21 @@ Save_Screen_Act_Display_Multi_Act:
 Save_Screen_Act_Display_Act_1:
 		lea	Save_Screen_Act_1(pc),a1
 Save_Screen_Act_Display_Do_Display:
+		;; Calculate the x position of the text
 		move.w	(Camera_X_pos_copy).w,d0
 		lsr.w	#3,d0
 		addi.w	#33,d0
 		andi.w	#$7F,d0
 		add.w	d0,d0
-		addi.w	#VRAM_Plane_A_Name_Table+$1A00,d0
-		;; move.w	#VRAM_Plane_A_Name_Table+$1A42,d0
+		addi.w	#VRAM_Plane_A_Name_Table+$1A00,d0 ; y position (the row) is always $1A
 		jsr	sub_D9F4(pc)
-		;; move.w	#VRAM_Plane_A_Name_Table+$3442,d0
-		;; jsr	sub_D9F4(pc)
-		;; move.w	#VRAM_Plane_A_Name_Table+$4E42,d0
-		;; jsr	sub_D9F4(pc)
 		movea.l	a5,a1
 		rts
+
+Act_Display_Offsets:
+		dc.w	VRAM_Plane_A_Name_Table+$1A42
+		dc.w	VRAM_Plane_A_Name_Table+$1A58
+		dc.w	VRAM_Plane_A_Name_Table+$1A72
 
 ; =============== S U B R O U T I N E =======================================
 

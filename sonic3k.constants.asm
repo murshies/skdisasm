@@ -274,14 +274,18 @@ Archipelago_Loc_SS_Perfect = $8200		; + special stage number (0-13), all rings c
 Archipelago_Respawn_Unchecked_bit = 6	; location not checked yet: no vanilla reward, and monitors show static
 Archipelago_Respawn_Checked_bit = 5	; big ring location already checked: the ring doesn't spawn
 
-; Archipelago bits in Archipelago_Ending_Zones, one per goal zone. The client
-; sets a goal zone's bit when completing it would complete every goal (i.e.
+; Archipelago bits in Archipelago_Ending_Zones. The client sets one of the low
+; bits when completing the corresponding goal zone would beat the game (i.e.
 ; every other goal zone has already been completed). When the bit is set,
 ; completing the zone plays the ending like the base game. Otherwise, the
-; player is warped back to the save select screen.
+; player is warped back to the save select screen. The high bits are set by the
+; client to indicate whether or not that zone is enabled as a goal zone.
 Archipelago_Ending_Death_Egg_bit = 0
 Archipelago_Ending_Doomsday_bit = 1
 Archipelago_Ending_Knuckles_SSZ_bit = 2
+Archipelago_Ending_Death_Egg_enabled_bit = 5
+Archipelago_Ending_Doomsday_enabled_bit = 6
+Archipelago_Ending_Knuckles_SSZ_enabled_bit = 7
 
 ; Archipelago item mailbox values. See Archipelago_Item_Integrity.
 Archipelago_Item_Integrity_Value = $4149	; 'AI'
