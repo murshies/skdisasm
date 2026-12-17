@@ -22442,6 +22442,8 @@ Sonic_ChkInvin:	; Checks if invincibility has expired and disables it if it has.
 		bne.s	Sonic_RmvInvin
 		cmpi.b	#12,air_left(a0)	; Don't change music if drowning
 		blo.s	Sonic_RmvInvin
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w ; If invincibility music is disabled, don't reset the music
+		bne.s	Sonic_RmvInvin
 		move.w	(Current_music).w,d0
 		jsr	(Play_Music).l		; stop playing invincibility theme and resume normal level music
 
@@ -23904,10 +23906,11 @@ Sonic_Transform:
 		bset	#Status_Invincible,status_secondary(a0)
 		moveq	#signextendB(sfx_SuperTransform),d0
 		jsr	(Play_SFX).l
-		tst.b	(Archipelago_Super_Music_Disabled).w
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
 		bne.s	.nosupermusic
 		moveq	#signextendB(mus_Invincibility),d0		; play invincibility theme
 		jmp	(Play_Music).l
+
 	.nosupermusic:
 		rts
 ; ---------------------------------------------------------------------------
@@ -26696,7 +26699,9 @@ loc_13912:
 		bne.s	loc_13948
 		cmpi.b	#12,air_left(a0)
 		blo.s	loc_13948
-		move.w	(Current_music).w,d0
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
+		bne.s	loc_13948
+		move.w	(Current_music).w,d0 ; This resets music after invincibility wears off
 		jsr	(Play_Music).l
 
 loc_13948:
@@ -29083,8 +29088,13 @@ Tails_Transform:
 		bset	#Status_Invincible,status_secondary(a0)
 		moveq	#signextendB(sfx_SuperTransform),d0
 		jsr	(Play_SFX).l
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
+		bne.s	Tails_Transform_No_Invincibility_Music
 		moveq	#signextendB(mus_Invincibility),d0		; play invincibility theme
 		jmp	(Play_Music).l
+
+Tails_Transform_No_Invincibility_Music:
+		rts
 ; End of function Tails_JumpHeight
 
 
@@ -30898,6 +30908,8 @@ loc_1665E:
 		bne.s	loc_16694
 		cmpi.b	#12,air_left(a0)
 		blo.s	loc_16694
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
+		bne.s	loc_16694
 		move.w	(Current_music).w,d0
 		jsr	(Play_Music).l
 
@@ -33015,8 +33027,13 @@ Knux_Transform:
 		bset	#Status_Invincible,status_secondary(a0)
 		moveq	#signextendB(sfx_SuperTransform),d0
 		jsr	(Play_SFX).l
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
+		bne.s	.nosupermusic
 		moveq	#signextendB(mus_Invincibility),d0		; play invincibility theme
 		jmp	(Play_Music).l
+
+	.nosupermusic:
+		rts
 ; End of function Knux_JumpHeight
 
 
@@ -34069,11 +34086,15 @@ Player_ResetAirTimer:
 		move.w	(Current_music).w,d0	; prepare to play current level's music
 		btst	#Status_Invincible,status_secondary(a1)
 		beq.s	loc_186A0		; branch if Sonic is not invincible
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
+		bne.s	loc_186A0			  ; branch if invincibility music is disabled
 		move.w	#mus_Invincibility,d0	; prepare to play invincibility music
 
 loc_186A0:
 		tst.b	(Super_Sonic_Knux_flag).w
 		beq.w	loc_186AC		; branch if it isn't Super/Hyper
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
+		bne.s	loc_186AC		; branch if invincibility music is disabled
 		move.w	#mus_Invincibility,d0	; prepare to play Super Sonic music (same as invincibility in this game)
 
 loc_186AC:
@@ -41333,6 +41354,8 @@ Monitor_Give_Invincibility:
 		bne.s	loc_1DA3E
 		cmpi.b	#12,air_left(a1)
 		bls.s	loc_1DA3E
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
+		bne.s	loc_1DA3E
 		moveq	#signextendB(mus_Invincibility),d0
 		jsr	(Play_Music).l
 
@@ -41402,10 +41425,12 @@ Monitor_Give_SuperSonic:
 		bset	#Status_Invincible,status_secondary(a1)
 		moveq	#signextendB(sfx_SuperTransform),d0
 		jsr	(Play_SFX).l
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
+		bne.s	.noInvincibilityMusic
 		moveq	#signextendB(mus_Invincibility),d0		; play invincibility theme
 		jmp	(Play_Music).l
 ; ---------------------------------------------------------------------------
-		; unused
+	.noInvincibilityMusic:
 		rts
 ; ---------------------------------------------------------------------------
 
@@ -102316,8 +102341,11 @@ loc_4DC7E:
 		clr.b	(Super_Sonic_Knux_flag).w
 		clr.b	(Super_palette_status).w
 		move.w	#1,(Player_mode).w
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
+		bne.s	loc_4DC7E_no_invincibility_music
 		moveq	#signextendB(mus_Invincibility),d0
 		jsr	(Play_Music).l
+loc_4DC7E_no_invincibility_music:
 		move.w	(VDP_reg_1_command).w,d0
 		ori.b	#$40,d0
 		move.w	d0,(VDP_control_port).l
@@ -180961,6 +180989,8 @@ Restore_LevelMusic:
 		move.w	d0,(Current_music).w
 		btst	#Status_Invincible,(Player_1+status_secondary).w
 		beq.s	loc_85B84
+		tst.b	(Archipelago_Invincibility_Music_Disabled).w
+		bne.s	loc_85B84
 		moveq	#signextendB(mus_Invincibility),d0		; If invincible, play invincibility
 
 loc_85B84:
