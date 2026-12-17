@@ -23904,8 +23904,12 @@ Sonic_Transform:
 		bset	#Status_Invincible,status_secondary(a0)
 		moveq	#signextendB(sfx_SuperTransform),d0
 		jsr	(Play_SFX).l
+		tst.b	(Archipelago_Super_Music_Disabled).w
+		bne.s	.nosupermusic
 		moveq	#signextendB(mus_Invincibility),d0		; play invincibility theme
 		jmp	(Play_Music).l
+	.nosupermusic:
+		rts
 ; ---------------------------------------------------------------------------
 
 Sonic_HyperDash:
