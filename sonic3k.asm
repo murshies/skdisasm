@@ -63122,7 +63122,9 @@ LevelResults_Index:
 ; ---------------------------------------------------------------------------
 
 Obj_LevelResultsInit:
-		move.w	#Archipelago_Loc_Act_Complete,d0
+		moveq	#0,d0
+		move.w	(P1_character).w,d0
+		addi.w	#Archipelago_Loc_Act_Complete,d0
 		jsr	(Archipelago_Check_Location).l
 		moveq	#signextendB(cmd_FadeOut),d0
 		jsr	(Play_Music).l				; Fade music
