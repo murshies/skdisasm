@@ -63123,7 +63123,7 @@ LevelResults_Index:
 
 Obj_LevelResultsInit:
 		moveq	#0,d0
-		move.w	(P1_character).w,d0
+		move.w	(Player_mode).w,d0
 		addi.w	#Archipelago_Loc_Act_Complete,d0
 		jsr	(Archipelago_Check_Location).l
 		moveq	#signextendB(cmd_FadeOut),d0
@@ -118406,7 +118406,9 @@ loc_58AF6:
 		move.b	#$19,(a5)
 		; Knuckles' Sky Sanctuary is complete once the ending starts
 		move.l	a3,-(sp)
-		move.w	#Archipelago_Loc_Act_Complete,d0
+		moveq	#0,d0
+		move.w	(Player_mode).w,d0
+		addi.w	#Archipelago_Loc_Act_Complete,d0
 		jsr	(Archipelago_Check_Location).l
 		movea.l	(sp)+,a3
 		st	(Ending_running_flag).w
@@ -166432,7 +166434,7 @@ loc_7C61A:
 
 loc_7C630:
 		jsr	(Run_PalRotationScript).l
-		jsr	Animate_RawMultiDelayFlipX(pc)
+		jsr	(Animate_RawMultiDelayFlipX).l
 		jsr	(Swing_UpAndDown).l
 		jmp	(MoveSprite2).l
 ; ---------------------------------------------------------------------------
@@ -172159,7 +172161,9 @@ loc_8040C:
 		; This was the last goal, so play the ending like the base game. The
 		; base game goes to Doomsday instead if Sonic has all of the chaos
 		; emeralds, but Doomsday is its own goal zone in Archipelago.
-		move.w	#Archipelago_Loc_Act_Complete,d0
+		moveq	#0,d0
+		move.w	(Player_mode).w,d0
+		addi.w	#Archipelago_Loc_Act_Complete,d0
 		jsr	(Archipelago_Check_Location).l
 		cmpi.w	#3,(Player_mode).w
 		beq.s	loc_8041E
@@ -174457,7 +174461,9 @@ loc_81CA4:
 
 .ending:
 		; This was the last goal, so play the ending like the base game
-		move.w	#Archipelago_Loc_Act_Complete,d0
+		moveq	#0,d0
+		move.w	(Player_mode).w,d0
+		addi.w	#Archipelago_Loc_Act_Complete,d0
 		jsr	(Archipelago_Check_Location).l
 		move.w	#$D01,d0
 		jsr	(StartNewLevel).l
@@ -181299,7 +181305,9 @@ StartNewLevel:
 ; Used when a zone is completed, to signal the act completion to Archipelago
 ; before warping to the save select screen
 WarpToSaveSelect_ActComplete:
-		move.w	#Archipelago_Loc_Act_Complete,d0
+		moveq	#0,d0
+		move.w	(Player_mode).w,d0
+		addi.w	#Archipelago_Loc_Act_Complete,d0
 		jsr	(Archipelago_Check_Location).l
 
 WarpToSaveSelect:
@@ -182066,7 +182074,9 @@ loc_86418:
 		; to the save select screen instead of starting it. Knuckles also
 		; reaches Hidden Palace through this object, at the end of Lava Reef
 		; act 2.
-		move.l	#($901<<16)|Archipelago_Loc_Act_Complete,d0
+		moveq	#0,d0
+		move.w	(Player_mode).w,d0
+		addi.l	#($901<<16)|Archipelago_Loc_Act_Complete,d0
 		jsr	(Archipelago_Check_Location_ZoneAct).l
 		jmp	(WarpToSaveSelect).l
 
